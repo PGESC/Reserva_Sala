@@ -1,0 +1,298 @@
+# 🏢 Sistema de Reserva de Salas - PGE
+
+Sistema web moderno para gerenciamento de reservas de múltiplas salas de reunião e auditórios da Procuradoria Geral do Estado.
+
+## ✨ Funcionalidades
+
+### 🎯 Gestão de Múltiplas Salas
+- **Seletor visual**: Dropdown customizado com ícones e cores
+- **Troca instantânea**: Dados atualizados em tempo real ao mudar de sala
+- **Salas independentes**: Cada sala tem seu próprio calendário de reservas
+- **Informações detalhadas**: Capacidade, localização e recursos
+
+### 📅 Reservas Inteligentes
+- **Tempo real**: Atualização automática com Firebase onSnapshot
+- **Verificação de conflitos**: Por sala - permite mesmo horário em salas diferentes
+- **Status ao vivo**: Indica se a sala está ocupada no momento
+- **Próximas reservas**: Lista automática das 3 próximas reservas
+
+### 🔐 Segurança
+- **Autenticação múltipla**: Email/senha e Google Sign-In
+- **Controle de acesso**: Apenas usuários autenticados podem reservar
+- **Logs de auditoria**: Registro de todas as ações importantes
+- **Regras Firestore**: Validação no servidor com campos obrigatórios
+
+### 🎨 Interface Moderna
+- **Design neumórfico**: Visual elegante com sombras e gradientes
+- **Modo escuro**: Interface confortável e profissional
+- **100% responsivo**: Desktop, tablet e mobile
+- **Animações suaves**: Transições e feedback visual
+
+## 🏗️ Salas Configuradas
+
+### 🏢 Sala de Reuniões CEST/EPPE
+- **Capacidade**: 9 pessoas
+- **Localização**: Prédio Sede - 1º Andar
+- **Recursos**: TV, Cabo HDMI, Ar Condicionado, Guia Elétrico
+- **Avisos**: Precisa trazer notebook
+
+### 👥 Auditório Anexo I
+- **Capacidade**: 50 pessoas
+- **Localização**: Prédio Anexo - Térreo
+- **Recursos**: Sistema de Som, Projetor, Microfones, Ar Condicionado, Cadeiras Confortáveis
+- **Avisos**: Solicitar técnico para equipamentos audiovisuais
+
+## 🛠️ Tecnologias
+
+- **Frontend**: HTML5, CSS3 (neumorphic design), JavaScript ES6+
+- **Backend**: Firebase Firestore v10.7.1
+- **Autenticação**: Firebase Authentication (Email/Password + Google)
+- **Hospedagem**: Firebase Hosting
+- **Real-time**: Firestore onSnapshot listeners
+- **Performance**: LocalStorage cache + sincronização tempo real
+
+## 📊 Estrutura do Banco de Dados
+
+### Collection: `salas`
+```javascript
+{
+  id: "sala-reuniao-cest",
+  nome: "Sala de Reuniões CEST/EPPE",
+  slug: "sala-reuniao-cest",
+  capacidade: 9,
+  localizacao: "Prédio Sede - 1º Andar",
+  recursos: ["📺 TV", "🔌 Cabo HDMI", ...],
+  avisos: ["💻 Precisa trazer notebook"],
+  ativa: true,
+  ordem: 1,
+  cor: "#667eea",
+  icone: "🏢"
+}
+```
+
+### Collection: `reservas`
+```javascript
+{
+  salaId: "sala-reuniao-cest",  // OBRIGATÓRIO
+  data: "2025-11-12",            // YYYY-MM-DD
+  horaInicio: "14:00",
+  horaFim: "16:00",
+  assunto: "Reunião de Planejamento",
+  responsavel: "João Silva",
+  email: "joao@pge.gov.br",
+  timestamp: Timestamp
+}
+```
+
+### Collection: `security_logs`
+```javascript
+{
+  timestamp: Timestamp,
+  acao: "LOGIN_SUCESSO",
+  usuario: "user@pge.gov.br",
+  ip: "192.168.1.1",
+  userAgent: "Mozilla/5.0...",
+  dados: { ... }
+}
+```
+
+### Índice Composto (Obrigatório)
+- **Fields**: `salaId` (ASC) + `data` (ASC) + `horaInicio` (ASC)
+- **Função**: Otimiza queries de reservas por sala e data
+
+## 🚀 Instalação e Deploy
+
+### 1. Pré-requisitos
+```bash
+# Node.js 14+
+node --version
+
+# Firebase CLI
+npm install -g firebase-tools
+firebase --version
+```
+
+### 2. Clone e Configure
+```bash
+git clone <repo-url>
+cd sistema-reserva-sala
+
+# Login no Firebase
+firebase login
+```
+
+### 3. Configure o Projeto Firebase
+
+**No Firebase Console:**
+1. Crie novo projeto
+2. Ative **Firestore** (modo produção)
+3. Ative **Authentication**:
+   - Email/Password
+   - Google Sign-In
+4. Adicione domínios autorizados:
+   - `localhost` (desenvolvimento)
+   - Seu domínio de produção
+
+### 4. Atualize `firebase-config.js`
+```javascript
+const firebaseConfig = {
+  apiKey: "SUA_API_KEY",
+  authDomain: "seu-projeto.firebaseapp.com",
+  projectId: "seu-projeto",
+  // ... resto das configurações
+};
+```
+
+### 5. Deploy
+```bash
+# Deploy das regras de segurança
+firebase deploy --only firestore:rules
+
+# Deploy dos índices
+firebase deploy --only firestore:indexes
+
+# Aguarde índices serem criados (pode levar alguns minutos)
+# Verifique status em: Firebase Console > Firestore > Indexes
+
+# Deploy da aplicação
+firebase deploy --only hosting
+```
+
+### 6. Configuração Inicial das Salas
+
+As salas já foram configuradas durante o desenvolvimento. Se precisar recriar:
+
+1. Acesse: `https://seu-dominio.web.app`
+2. Faça login com usuário administrador
+3. As salas já devem estar carregadas do Firestore
+
+## 📁 Estrutura de Arquivos
+
+```
+sistema-reserva-sala/
+├── index.html              # Interface principal (302 linhas)
+├── style.css               # Estilos neumórficos (3192 linhas)
+├── firebase-script.js      # Lógica principal (1753 linhas)
+├── auth.js                 # Sistema de autenticação
+├── firebase-config.js      # Configuração Firebase
+├── firestore.rules         # Regras de segurança
+├── firestore.indexes.json  # Índices do banco
+├── firebase.json           # Config hosting e rewrite rules
+├── .firebaserc             # Projeto Firebase
+├── .gitignore              # Arquivos ignorados
+├── README.md               # Documentação
+├── DEPLOY.md               # Guia detalhado de deploy
+├── ROADMAP.md              # Planejamento futuro
+├── SECURITY.md             # Política de segurança
+├── Dockerfile              # Container Docker (opcional)
+└── docker-compose.yml      # Orquestração Docker (opcional)
+```
+
+## 🔒 Regras de Segurança
+
+### Firestore Rules Principais
+```javascript
+// Salas: Leitura pública, escrita autenticada
+match /salas/{salaId} {
+  allow read: if true;
+  allow write: if request.auth != null;
+}
+
+// Reservas: Requer autenticação e salaId obrigatório
+match /reservas/{reservaId} {
+  allow read: if request.auth != null;
+  allow create: if request.auth != null 
+    && request.resource.data.salaId is string
+    && request.resource.data.data is string
+    && request.resource.data.horaInicio is string;
+  allow update, delete: if request.auth != null;
+}
+```
+
+## 🧪 Desenvolvimento Local
+
+### Servidor Local
+```bash
+# Use Live Server do VS Code em localhost:5500
+# Ou qualquer servidor HTTP
+python -m http.server 5500
+# ou
+npx serve -p 5500
+```
+
+### Debug
+- Abra Console do navegador (F12)
+- Logs detalhados com prefixos:
+  - `🔄` Carregamento de dados
+  - `🏢` Operações de salas
+  - `📅` Operações de reservas
+  - `✅` Sucesso
+  - `❌` Erro
+
+### Cache Local
+- Salas: `CACHE_SALAS_CHAVE`
+- Reservas: `CACHE_RESERVAS_CHAVE`
+- Sala atual: `salaAtualId`
+
+## 🎯 Fluxo de Uso
+
+1. **Login**: Autenticação via email/senha ou Google
+2. **Seleção de sala**: Dropdown no topo da página
+3. **Visualização**: Status atual + próximas reservas
+4. **Nova reserva**: Preencher formulário e confirmar
+5. **Verificação**: Sistema valida conflitos automaticamente
+6. **Confirmação**: Modal de sucesso + atualização em tempo real
+7. **Troca de sala**: Clique no dropdown, dados atualizam instantaneamente
+
+## 🔧 Funcionalidades Técnicas
+
+### Real-time Updates
+- `carregarSalas()`: onSnapshot nas salas (orderBy ordem)
+- `carregarDados()`: onSnapshot nas reservas filtradas por `salaId`
+- `trocarSala()`: Recria listener com nova query
+
+### Conflict Detection
+```javascript
+// Verifica conflitos apenas na mesma sala
+if (salaAtual && reserva.salaId && reserva.salaId !== salaAtual.id) {
+  return false; // Ignora reservas de outras salas
+}
+```
+
+### Event Delegation
+```javascript
+// Dropdown usa event delegation para performance
+dropdownMenu.addEventListener("click", (e) => {
+  const item = e.target.closest(".dropdown-item");
+  if (item) trocarSala(item.dataset.salaId);
+});
+```
+
+## 📱 Responsividade
+
+- **Desktop**: Layout completo com sidebar
+- **Tablet**: Layout adaptado com menu collapse
+- **Mobile**: Layout vertical otimizado
+
+## 🛣️ Roadmap
+
+- [ ] Notificações por email
+- [ ] Exportar calendário (.ics)
+- [ ] Relatórios de uso
+- [ ] Aprovação de reservas
+- [ ] Integração com Google Calendar
+- [ ] App mobile nativo
+
+Veja [ROADMAP.md](ROADMAP.md) para detalhes.
+
+## 📞 Suporte
+
+Para questões e melhorias, abra uma issue no repositório.
+
+## 📄 Licença
+
+Desenvolvido para a **Procuradoria Geral do Estado**
+
+---
+
+**© 2025 PGE - Sistema de Reserva de Salas**
