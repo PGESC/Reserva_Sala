@@ -53,8 +53,20 @@ service cloud.firestore {
         // Validação opcional das observações (se existir)
         && (!request.resource.data.keys().hasAny(['observacoes']) || request.resource.data.observacoes == null || (request.resource.data.observacoes is string && request.resource.data.observacoes.size() <= 500));
       
-      // Delete: autenticado + dono da reserva (por email)
-      allow delete: if isAuthenticated() && resource.data.responsavelEmail == request.auth.token.email;
+      // Delete: autenticado + dono da reserva (por email) // AAAallow delete: if isAuthenticated() && resource.data.responsavelEmail == request.auth.token.email;
+
+// Delete: dono da reserva OU usuários específicos
+allow delete: if
+  isAuthenticated() &&
+  (
+    resource.data.responsavelEmail == request.auth.token.email ||
+    request.auth.token.email in [
+      "eppe@pge.sc.gov.br",
+      "robsonvermohlen@pge.sc.gov.br",
+      
+    ]
+  );
+
       
       // Update: apenas para adicionar salaId em reservas antigas (migração)
       // Permite update se o usuário está autenticado E está apenas adicionando o campo salaId
